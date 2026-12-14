@@ -16,11 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Convert and publish
-        env:
-          RTP_PROXY: ${{ vars.RTP_PROXY }}
         run: |
           python3 convert.py
-          git add -- 江苏电信IPTV.m3u tv.m3u
+          git add -- 江苏电信IPTV.m3u
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
