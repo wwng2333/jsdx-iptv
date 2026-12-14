@@ -1,22 +1,9 @@
 # 江苏电信 IPTV
 
-数据源 https://chinaiptv.pages.dev/Multicast/jiangsu/telecom.txt
+[原始组播 M3U 订阅](https://raw.githubusercontent.com/wwng2333/jsdx-iptv/main/江苏电信IPTV.m3u) · [更新记录](https://github.com/wwng2333/jsdx-iptv/actions)
 
-江苏电信IPTV.m3u 适合交给 rtp2httpd 作为上游，电视继续订阅 http://192.168.123.1:5140/playlist.m3u 。tv.m3u 已转换为 HTTP，可直接导入电视，两种方式任选其一。保留所有不同线路，按原顺序排列，电视版给同名备用线路加编号。未检测线路可用性。
+把上面的链接填到 rtp2httpd 的外部 M3U 地址，电视继续使用路由器的 /playlist.m3u。保留同名频道的不同线路，未测试可播放性。
 
-## 订阅地址
+每天北京时间 04:17 或手动运行 Update IPTV。优先下载 [ChinaIPTV](https://chinaiptv.pages.dev/Multicast/jiangsu/telecom.txt)，失败时读取 [GitHub 备源](https://github.com/xisohi/CHINA-IPTV/blob/main/Multicast/jiangsu/telecom.txt)。在线数据少于 100 条或低于上次的 70% 时拒绝覆盖。仅有变化时提交组播列表。
 
-- [原始组播版，供 rtp2httpd 读取](https://raw.githubusercontent.com/wwng2333/jsdx-iptv/main/江苏电信IPTV.m3u)
-- [HTTP 版，供电视直接订阅](https://raw.githubusercontent.com/wwng2333/jsdx-iptv/main/tv.m3u)
-
-## GitHub 自动更新
-
-首次推送、修改脚本或工作流、每天北京时间 04:17 以及 Actions → Update IPTV → Run workflow 均可触发。需允许 Actions 写入 main。只有内容变化时才提交。在线获取不足 100 条或低于上次的 70% 时停止更新，检查上游后再调整阈值。
-
-电视可直接订阅 https://raw.githubusercontent.com/wwng2333/jsdx-iptv/main/tv.m3u 。如电视访问 GitHub 不稳定，推荐让路由器读取原始组播版，电视使用局域网订阅地址。不要把 rtp2httpd 端口开放到公网。
-
-在 Settings → Secrets and variables → Actions → Variables 添加 RTP_PROXY 可修改代理根地址，修改后手动运行一次。
-
-## 本地运行
-
-Python 3.9+，仅需标准库。运行 python convert.py 在线更新，或 python convert.py telecom.txt 离线转换。可追加 --proxy http://192.168.123.1:5140 。输出到当前目录。
+Python 3.9+ 本地执行 python convert.py，也可附加本地 TXT 路径。加 --proxy http://router.lan:5140 可额外生成本地 tv.m3u，请替换为自己的路由器地址。
