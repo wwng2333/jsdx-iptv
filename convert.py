@@ -1,7 +1,7 @@
 """江苏电信 TXT 转 M3U，Python 3.9+。"""
 import argparse
 import ipaddress
-import os
+import http.client
 import re
 import urllib.request
 from pathlib import Path
@@ -53,22 +53,36 @@ def render(rows, proxy=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('file', nargs='?', type=Path, help='本地 TXT，省略时在线获取')
-    parser.add_argument('--proxy', default=os.getenv('RTP_PROXY') or 'http://192.168.123.1:5140')
+    parser.add_argument('--proxy', default='')
     args = parser.parse_args()
     proxy = args.proxy.rstrip('/')
-    if not re.fullmatch(r'https?://[a-zA-Z0-9.-]+(?::[0-9]{1,5})?', proxy):
+    if proxy and not re.fullmatch(r'https?://[a-zA-Z0-9.-]+(?::[0-9]{1,5})?', proxy):
         parser.error('代理地址应为 http://主机:端口')
     if args.file:
         data = args.file.read_bytes()
     else:
-        with urllib.request.urlopen(SOURCE, timeout=30) as response:
-            data = response.read()
+        backup = 'https://raw.githubusercontent.com/xisohi/CHINA-IPTV/main/Multicast/jiangsu/telecom.txt'
+        for url in (SOURCE, backup):
+            try:
+                with urllib.request.urlopen(url, timeout=30) as response:
+                    data = response.read()
+                if b'#genre#' not in data:
+                    raise ValueError('未找到分组')
+                print('下载成功', url)
+                break
+            except (OSError, http.client.HTTPException, ValueError) as exc:
+                print('下载失败', url, exc)
+        else:
+            raise SystemExit('两个来源均失败，保留原文件')
     rows = list(parse(data.decode('utf-8-sig')))
     out = Path('江苏电信IPTV.m3u')
     previous = out.read_text(encoding='utf-8').count('#EXTINF:') if out.exists() else 0
     if not rows or (not args.file and len(rows) < max(100, previous * 0.7)):
         raise SystemExit('源列表为空或线路数异常下降，保留原文件')
-    for path, content in [(out, render(rows)), (Path('tv.m3u'), render(rows, proxy))]:
+    outputs = [(out, render(rows))]
+    if proxy:
+        outputs.append((Path('tv.m3u'), render(rows, proxy)))
+    for path, content in outputs:
         tmp = path.with_suffix('.tmp')
         tmp.write_bytes(content.encode('utf-8'))
         tmp.replace(path)
